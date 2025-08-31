@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Gallery - Social Inspired Art</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+            padding: 40px 0;
+        }
+
+        .header h1 {
+            font-size: 3.5rem;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            color: rgba(255,255,255,0.9);
+            font-weight: 300;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            padding: 20px 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .stat-label {
+            color: rgba(255,255,255,0.8);
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .post-card {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .post-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .post-image {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            background: linear-gradient(45deg, #f0f0f0, #e0e0e0);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 1.1rem;
+        }
+
+        .post-content {
+            padding: 25px;
+        }
+
+        .post-quote {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #2d3748;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+
+        .post-author {
+            color: #718096;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .post-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 15px;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.9rem;
+            color: #718096;
+        }
+
+        .post-sources {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            font-size: 0.9rem;
+        }
+
+        .source-tag {
+            display: inline-block;
+            background: #e2e8f0;
+            padding: 4px 8px;
+            border-radius: 12px;
+            margin: 2px;
+            font-size: 0.8rem;
+            color: #4a5568;
+        }
+
+        .loading {
+            text-align: center;
+            color: white;
+            font-size: 1.2rem;
+            padding: 50px;
+        }
+
+        .api-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            z-index: 1000;
+        }
+
+        .api-status.connected {
+            background: #48bb78;
+            color: white;
+        }
+
+        .api-status.disconnected {
+            background: #f56565;
+            color: white;
+        }
+
+        .floating-action {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            transition: transform 0.2s ease;
+        }
+
+        .floating-action:hover {
+            transform: scale(1.1);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.5rem;
+            }
+            
+            .stats {
+                gap: 20px;
+            }
+            
+            .gallery {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="api-status" id="apiStatus">Checking API...</div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>AI Gallery</h1>
+            <p>Social Media Inspired Digital Art</p>
+            
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalPosts">0</div>
+                    <div class="stat-label">Generated Posts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="todayPosts">0</div>
+                    <div class="stat-label">Today</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalSources">0</div>
+                    <div class="stat-label">Unique Sources</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="gallery" id="gallery">
+            <div class="loading">Loading your AI generated content...</div>
+        </div>
+    </div>
+
+    <button class="floating-action" onclick="refreshGallery()" title="Refresh Gallery">
+        ↻
+    </button>
+
+    <script>
+        // Mock data and API simulation for demonstration
+        let posts = [];
+        let apiConnected = false;
+
+        // Simulate API connection check
+        function checkApiStatus() {
+            const statusEl = document.getElementById('apiStatus');
+            // In real implementation, this would be an actual API call
+            setTimeout(() => {
+                apiConnected = true;
+                statusEl.textContent = 'API Connected';
+                statusEl.className = 'api-status connected';
+                loadPosts();
+            }, 1000);
+        }
+
+        // Load posts from API (simulated)
+        function loadPosts() {
+            // In real implementation: fetch('/api/posts')
+            
+            // Mock data for demonstration
+            const mockPosts = [
+                {
+                    id: 'post_1',
+                    title: 'AI Generated Art - Today',
+                    description: 'Creativity is intelligence having fun. - Einstein',
+                    imageFilename: 'placeholder1.jpg',
+                    metadata: {
+                        youtubeSource: 'This video really inspired me to think differently',
+                        twitterSource: 'Amazing how AI can create beautiful art',
+                        quote: 'Creativity is intelligence having fun.',
+                        author: 'Einstein',
+                        createdAt: new Date().toISOString(),
+                        tags: ['ai-generated', 'social-inspired', 'digital-art']
+                    }
+                },
+                {
+                    id: 'post_2', 
+                    title: 'AI Generated Art - Yesterday',
+                    description: 'The future belongs to those who believe in the beauty of their dreams. - Eleanor Roosevelt',
+                    imageFilename: 'placeholder2.jpg',
+                    metadata: {
+                        youtubeSource: 'Love how technology brings people together',
+                        twitterSource: 'Digital art is the future of creativity',
+                        quote: 'The future belongs to those who believe in the beauty of their dreams.',
+                        author: 'Eleanor Roosevelt',
+                        createdAt: new Date(Date.now() - 86400000).toISOString(),
+                        tags: ['ai-generated', 'social-inspired', 'digital-art']
+                    }
+                },
+                {
+                    id: 'post_3',
+                    title: 'AI Generated Art - Two Days Ago', 
+                    description: 'Innovation distinguishes between a leader and a follower. - Steve Jobs',
+                    imageFilename: 'placeholder3.jpg',
+                    metadata: {
+                        youtubeSource: 'This comment made me think about innovation',
+                        twitterSource: 'AI art is revolutionizing creative expression',
+                        quote: 'Innovation distinguishes between a leader and a follower.',
+                        author: 'Steve Jobs',
+                        createdAt: new Date(Date.now() - 172800000).toISOString(),
+                        tags: ['ai-generated', 'social-inspired', 'digital-art']
+                    }
+                }
+            ];
+
+            posts = mockPosts;
+            renderGallery();
+            updateStats();
+        }
+
+        function renderGallery() {
+            const gallery = document.getElementById('gallery');
+            
+            if (posts.length === 0) {
+                gallery.innerHTML = '<div class="loading">No posts yet. Your n8n workflow will populate this gallery!</div>';
+                return;
+            }
+
+            gallery.innerHTML = posts.map(post => `
+                <div class="post-card">
+                    <div class="post-image">
+                        🎨 Generated Image
+                        <br><small>${post.imageFilename}</small>
+                    </div>
+                    <div class="post-content">
+                        <div class="post-quote">"${post.metadata.quote}"</div>
+                        <div class="post-author">— ${post.metadata.author}</div>
+                        
+                        <div class="post-sources">
+                            <strong>Inspiration Sources:</strong><br>
+                            <div style="margin: 8px 0;">
+                                <span class="source-tag">📺 YT</span> ${post.metadata.youtubeSource.substring(0, 50)}${post.metadata.youtubeSource.length > 50 ? '...' : ''}
+                            </div>
+                            <div>
+                                <span class="source-tag">🐦 Twitter</span> ${post.metadata.twitterSource.substring(0, 50)}${post.metadata.twitterSource.length > 50 ? '...' : ''}
+                            </div>
+                        </div>
+                        
+                        <div class="post-meta">
+                            <span>${new Date(post.metadata.createdAt).toLocaleDateString()}</span>
+                            <span>${post.metadata.tags.join(' • ')}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateStats() {
+            const today = new Date().toDateString();
+            const todayPosts = posts.filter(post => 
+                new Date(post.metadata.createdAt).toDateString() === today
+            ).length;
+
+            document.getElementById('totalPosts').textContent = posts.length;
+            document.getElementById('todayPosts').textContent = todayPosts;
+            document.getElementById('totalSources').textContent = posts.length * 2; // YT + Twitter per post
+        }
+
+        function refreshGallery() {
+            document.getElementById('gallery').innerHTML = '<div class="loading">Refreshing...</div>';
+            setTimeout(loadPosts, 500);
+        }
+
+        // API endpoints simulation (replace with actual server-side code)
+        class MockAPI {
+            static async createPost(postData) {
+                // POST /api/posts endpoint
+                console.log('Creating post:', postData);
+                
+                // Simulate API response
+                return {
+                    success: true,
+                    postId: postData.id,
+                    message: 'Post created successfully'
+                };
+            }
+
+            static async uploadImage(imageFile, filename, postId) {
+                // POST /api/upload endpoint  
+                console.log('Uploading image:', filename, 'for post:', postId);
+                
+                // Simulate image upload
+                return {
+                    success: true,
+                    filename: filename,
+                    url: `/uploads/${filename}`,
+                    message: 'Image uploaded successfully'
+                };
+            }
+
+            static async getPosts() {
+                // GET /api/posts endpoint
+                return posts;
+            }
+
+            static async getQuotes() {
+                // GET /api/quotes endpoint (for your n8n workflow)
+                const quotes = [
+                    { quote_text: 'Creativity is intelligence having fun.', author: 'Einstein' },
+                    { quote_text: 'The future belongs to those who believe in the beauty of their dreams.', author: 'Eleanor Roosevelt' },
+                    { quote_text: 'Innovation distinguishes between a leader and a follower.', author: 'Steve Jobs' }
+                ];
+                return quotes[Math.floor(Math.random() * quotes.length)];
+            }
+        }
+
+        // Handle file uploads (for testing)
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    // Create a new post with uploaded image
+                    const newPost = {
+                        id: `post_${Date.now()}`,
+                        title: `User Upload - ${new Date().toLocaleDateString()}`,
+                        description: 'Manual upload for testing',
+                        imageData: e.target.result,
+                        metadata: {
+                            youtubeSource: 'Test YouTube comment',
+                            twitterSource: 'Test Twitter comment', 
+                            quote: 'Test quote for uploaded image',
+                            author: 'Test Author',
+                            createdAt: new Date().toISOString(),
+                            tags: ['user-upload', 'test']
+                        }
+                    };
+                    
+                    posts.unshift(newPost);
+                    renderGallery();
+                    updateStats();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Add upload functionality for testing
+        function addTestUpload() {
+            const uploadDiv = document.createElement('div');
+            uploadDiv.innerHTML = `
+                <div style="text-align: center; margin: 20px 0; padding: 20px; background: rgba(255,255,255,0.1); border-radius: 15px; backdrop-filter: blur(10px);">
+                    <h3 style="color: white; margin-bottom: 15px;">Test Image Upload</h3>
+                    <input type="file" accept="image/*" onchange="handleImageUpload(event)" 
+                           style="padding: 10px; border-radius: 10px; border: none; background: white;">
+                    <p style="color: rgba(255,255,255,0.8); margin-top: 10px; font-size: 0.9rem;">
+                        Upload an image to test the gallery layout
+                    </p>
+                </div>
+            `;
+            document.querySelector('.header').appendChild(uploadDiv);
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            checkApiStatus();
+            addTestUpload();
+            
+            // Add some visual flair
+            document.body.addEventListener('mousemove', function(e) {
+                const cursor = document.createElement('div');
+                cursor.style.cssText = `
+                    position: fixed;
+                    width: 20px;
+                    height: 20px;
+                    background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 70%);
+                    border-radius: 50%;
+                    pointer-events: none;
+                    left: ${e.clientX - 10}px;
+                    top: ${e.clientY - 10}px;
+                    z-index: 9999;
+                    animation: fadeOut 1s ease-out forwards;
+                `;
+                document.body.appendChild(cursor);
+                
+                setTimeout(() => cursor.remove(), 1000);
+            });
+        });
+
+        // Add CSS animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeOut {
+                from { opacity: 1; transform: scale(1); }
+                to { opacity: 0; transform: scale(2); }
+            }
+            
+            @keyframes slideIn {
+                from { opacity: 0; transform: translateY(30px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            
+            .post-card {
+                animation: slideIn 0.6s ease-out forwards;
+            }
+            
+            .post-card:nth-child(odd) {
+                animation-delay: 0.1s;
+            }
+            
+            .post-card:nth-child(even) {
+                animation-delay: 0.2s;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
